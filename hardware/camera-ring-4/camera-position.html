@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dart camera position</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151515);--ink:light-dark(#16181a,#efefec);--mute:light-dark(#5b6064,#a5a8aa);--line:light-dark(#dcdedd,#383a3a);--soft:light-dark(#f3f2ec,#202121);--red:light-dark(#c4202b,#eb5a5f);--redbg:#b01c27;--blue:light-dark(#257de0,#338ced);--good:light-dark(#0b7a2a,#35c25a);--bad:light-dark(#b3261e,#ff7d74)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Avenir Next",Avenir,"Segoe UI",Roboto,"Noto Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.in{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.06;margin:0 0 14px;font-weight:700;max-width:19ch;text-wrap:balance}
+h2{font-size:clamp(24px,2.8vw,33px);line-height:1.15;margin:0 0 12px;text-wrap:balance}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 14px;max-width:68ch}
+a{color:inherit;text-underline-offset:3px}
+.dark{background:#17191a;color:#f1f0ea;--ink:#f1f0ea;--mute:#b4b6b3;--line:#3f4344;--soft:#242728}
+.soft{background:var(--soft)}
+.mute{color:var(--mute)}.small{font-size:14px;line-height:1.45}
+.lab{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 44px}
+svg{display:block;width:100%;height:auto}
+#view{background:#0c0d0d;border-radius:6px}
+fieldset{border:0;padding:0;margin:0 0 14px}
+legend,label{font-size:15px;padding:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+button,select,input[type=number]{font:inherit;font-size:16px;min-height:44px;padding:6px 14px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit}
+select{width:100%;margin-top:6px}select option{color:#16181a;background:#fff}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--redbg);border-color:var(--redbg);color:#fff}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input[type=range]{width:100%;height:36px;accent-color:#d8323e;display:block}
+.row{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
+.figs b{display:block;font-size:clamp(24px,3vw,34px);line-height:1.1;font-variant-numeric:tabular-nums}
+.figs span{font-size:14px;line-height:1.35;display:block;color:var(--mute);margin-top:4px}
+#verdict{margin:14px 0 0;font-weight:600}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:16px}
+th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}td.pick,th.pick{background:light-dark(#fbe9e8,#3a2022);padding-left:12px}.pick+td,.pick+th{padding-left:14px}
+.scroll{overflow-x:auto}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:center;margin:0 0 12px}
+.bar i{display:inline-block;height:22px;background:var(--blue);border-radius:0 4px 4px 0;min-width:2px;vertical-align:middle;margin-right:10px}
+.bar span{font-variant-numeric:tabular-nums;white-space:nowrap}
+pre{background:var(--soft);padding:14px 16px;border-radius:6px;overflow-x:auto;font:15px/1.6 ui-monospace,"SF Mono",Consolas,monospace;margin:0 0 14px}
+.chart{position:relative}.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.35;padding:6px 10px;border-radius:5px;white-space:nowrap;display:none}
+ul,ol{padding-left:1.2em;margin:0 0 14px;max-width:70ch}li{margin-bottom:6px}
+#out{font-weight:600}
+@media(max-width:860px){.lab,.two{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){table{font-size:14px}th,td{padding-right:8px}body{font-size:16px}}
+</style>
+</head>
+<body>
+
+<div class="band dark"><div class="in">
+  <h1>Start with the 210 mm arm</h1>
+  <p>At 210 mm the cameras look at the board from about the same height as existing scoring systems, and the whole board fits with about 12% margin. The 180 and 240 mm arms work too. The camera's <strong>video mode</strong> matters much more than the height, so <a href="#ruler">repeat the ruler test</a> in the mode you will use before you print a full set.</p>
+  <div class="lab">
+    <div>
+      <svg id="view" role="img" aria-label="Simulated picture from one camera"></svg>
+      <p id="verdict" role="status"></p>
+    </div>
+    <div>
+      <fieldset><legend>Arm</legend><div class="btns" id="arms"></div></fieldset>
+      <label for="mode">Video mode</label>
+      <select id="mode"></select>
+      <div style="height:14px"></div>
+      <div class="row"><label for="h">Lens height above the board</label><span id="hv"></span></div>
+      <input type="range" id="h" min="100" max="300" step="5">
+      <div class="row"><label for="t">Camera tilt</label><span id="tv"></span></div>
+      <input type="range" id="t" min="15" max="55" step="1">
+      <button id="best" type="button">Use the best tilt for this height</button>
+      <svg id="side" style="margin-top:16px" role="img" aria-label="Side view of camera, light ring and board"></svg>
+    </div>
+  </div>
+  <div class="figs" id="figs"></div>
+  <p class="small mute" style="margin-top:16px">Simulated with an ideal lens. The picture is from the top right camera. A real lens bends the edges slightly.</p>
+</div></div>
+
+<div class="band"><div class="in">
+  <h2>The three arms compared</h2>
+  <p>These use the tilt built into each arm and the mode chosen above (<span id="modename"></span>).</p>
+  <div class="scroll"><table id="cmp"></table></div>
+  <p style="margin-top:18px">A higher camera sees the far side of the board less flat, so one camera alone measures better, and an error in the board surface matters less. With four cameras the detail is about the same at all heights, because they cover each other's weak direction. The price of height is that darts block slightly more of the view, and the arm sticks out further, where a dart can hit it.</p>
+  <p>That makes 210 mm the middle choice. Take 180 mm if you want the ring as flat as possible, or 240 mm if the far edge turns out to be the weak spot in your tests.</p>
+</div></div>
+
+<div class="band"><div class="in">
+  <h2>Where existing systems put their cameras</h2>
+  <p>We first planned arms of 140 to 180 mm. All the finished systems we found figures for allow more height than that, so we raised ours.</p>
+  <div class="scroll"><table>
+    <tr><th>System</th><th>Height above the board</th><th>Field of view</th><th>How we know</th></tr>
+    <tr><th class="pick">This ring</th><td class="pick">180, 210 or 240 mm</td><td class="pick">about 80° wide (rough measurement)</td><td class="pick">Design</td></tr>
+    <tr><td>Target Omni, 4 cameras</td><td>at most 205 mm</td><td>not found</td><td>Depth from the wall, search result only</td></tr>
+    <tr><td>Scolia Home / Home 2, 3 cameras in Home 2</td><td>at most 230 / 250 mm</td><td>not found</td><td>Published depth from the wall</td></tr>
+    <tr><td>Winmau Autodarts X, 4 cameras</td><td>at most 240 mm</td><td>not found</td><td>Depth from the wall, search result only</td></tr>
+    <tr><td>Home-built guide by axel-h</td><td>about 260 mm</td><td>65°</td><td>Stated, 300 mm from the wall</td></tr>
+    <tr><td>Printed ring, 3D-Druck-Archiv</td><td>about 260 mm</td><td>not found</td><td>Stated, 300 mm from the base plate</td></tr>
+    <tr><td>Autodarts guide for your own cameras</td><td>about 310 to 410 mm</td><td>80 to 110° recommended</td><td>Drawing, 350 to 450 mm from the wall</td></tr>
+  </table></div>
+  <p class="small mute" style="margin-top:14px">“At most” means the total depth of the product minus about 40 mm for the board. The lens itself sits a little lower. Only the last three rows give the camera position directly.</p>
+  <p>Seen from the bullseye, 210 mm puts the camera 31° above the board. The home-built guide by axel-h suggests 35 to 55°. Reaching 35° at our distance takes 245 mm, so the 240 mm arm is the closest match. Our field of view is at the lower end of the 80 to 110° that Autodarts recommends.</p>
+</div></div>
+
+<div class="band soft"><div class="in">
+  <h2>What changes with height</h2>
+  <div class="two">
+    <div><h3>Detail on the far side of the board</h3><p class="small mute">Worst mm per pixel for one camera. Lower is better.</p><div class="chart"><svg id="c1"></svg><div class="tip"></div></div></div>
+    <div><h3>Shift if the board surface is 1 mm off</h3><p class="small mute">How many mm a far dart seems to move, for one camera. Lower is better.</p><div class="chart"><svg id="c2"></svg><div class="tip"></div></div></div>
+  </div>
+  <p class="small" style="margin-top:18px">The marked points are the 180, 210 and 240 mm arms. Both curves flatten out: each extra 20 mm gives less than the one before. For scale, the treble ring is 8 mm wide.</p>
+</div></div>
+
+<div class="band"><div class="in">
+  <h2>How it is calculated</h2>
+  <div class="two">
+    <div>
+      <h3>1. How wide the camera sees</h3>
+      <p>A first ruler test showed about 500 mm from side to side at 300 mm distance. The video mode was not noted, and the reading is rough. We assume that the mode used the whole sensor width.</p>
+      <pre>width = 2 · atan(500 / 2 / 300) = 80°
+height in 16:9 = 50°
+height in 4:3  = 64°</pre>
+      <p>The seller gives 100° without saying which direction. Read as corner to corner, that would be 87° wide and 571 mm in the ruler test. The measurement gives about 92° corner to corner, so the lens seems slightly narrower than advertised.</p>
+      <p class="small mute">Sensor: Sony IMX179, 3264 × 2448 pixels of 1.4 µm, 4.57 × 3.43 mm.</p>
+
+      <h3>2. Where a point lands in the picture</h3>
+      <p>The camera sits at distance <em>r</em> = 350 mm from the centre and height <em>h</em>, tilted down by <em>a</em>. For a point (x, y, z) on or above the board:</p>
+      <pre>depth = cos a · (r − x) + sin a · (h − z)
+right = y · k / depth
+up    = (sin a · (r − x) − cos a · (h − z)) · k / depth
+k     = pixels across / (2 · tan(width / 2))</pre>
+    </div>
+    <div>
+      <h3>3. How much of the picture is used</h3>
+      <p>We project the edge of the board (451 mm across) and the dart barrels (up to 75 mm above the scoring area). The point closest to the picture's edge decides. 100% means it touches the edge.</p>
+      <h3>4. Detail</h3>
+      <p>We move a point 1 mm on the board and count how many pixels it moves, in the worst direction. The far side is worst, because it is further away and seen at a low angle.</p>
+      <h3>5. Sensitivity to the board surface</h3>
+      <p>The far double is 170 + 350 = 520 mm from the camera. If the surface is 1 mm higher or lower than the software thinks, the dart seems to move by:</p>
+      <pre>shift = 520 / h     210 mm: 520 / 210 = 2.5 mm</pre>
+      <p>With several cameras the errors partly cancel out. The table above shows what is left with four cameras, and when one of them is blocked.</p>
+      <h3>Why 350 mm from the centre?</h3>
+      <p>The dartboard surround is 340 mm in radius. At 350 mm the camera is as close as it can be without hanging over the surround, and the whole board still fits. Closer is not possible in 1080p with this lens: at 330 mm the board already reaches 97% of the way to the edge, and at 320 mm it is cut off.</p>
+    </div>
+  </div>
+</div></div>
+
+<div class="band soft" id="ruler"><div class="in">
+  <h2>Test your camera with a ruler first</h2>
+  <div class="two">
+    <div>
+      <p>We found no published information on whether the 1080p mode uses the whole sensor or only its centre. If it uses only the centre, the board <strong>does not fit at any of these heights</strong>. Choose “centre crop” at the top of the page to see it.</p>
+      <ol>
+        <li>Place the lens 300 mm from a wall, pointing straight at it.</li>
+        <li>Tape a ruler or measuring tape to the wall.</li>
+        <li>Read how many mm you can see from left to right, in 1920 × 1080 and in 1600 × 1200.</li>
+      </ol>
+      <p>If 1080p shows about 295 mm, use 1600 × 1200 instead. That mode may be cropped too, so check it the same way.</p>
+    </div>
+    <div>
+      <label for="w">Visible width at 300 mm</label>
+      <div class="btns"><input type="number" id="w" min="80" max="1200" step="1" value="500" style="width:130px"><button id="use" type="button">Use this in the simulator</button></div>
+      <p id="out" role="status" style="margin-top:14px"></p>
+      <div class="scroll"><table>
+        <tr><th>Result</th><th>Visible width</th></tr>
+        <tr><td>First measurement</td><td>about 500 mm</td></tr><tr><td>Whole sensor width, from the seller's 100°</td><td>about 570 mm</td></tr>
+        <tr><td>1080p, centre crop</td><td>about 295 mm</td></tr>
+        <tr><td>720p, centre crop</td><td>about 195 mm</td></tr>
+      </table></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="band"><div class="in">
+  <h2>Why four cameras, and not three or five</h2>
+  <div class="two">
+    <div>
+      <p>One camera shows in which direction a dart stands, but its reading along the line of sight is weak. Two cameras that look from clearly different directions fix the position. When three darts stand close together, they can hide each other.</p>
+      <p>We simulated 82,315 tight groups of three darts (8 mm spread, cameras at 160 mm) and counted how often the third dart's tip was <strong>not</strong> seen from two clearly different directions:</p>
+      <div class="bar"><span>3 cameras</span><div><i style="width:55%"></i><span>2.7%</span></div></div>
+      <div class="bar"><span>4 cameras</span><div><i style="width:2.6%"></i><span>0.13%</span></div></div>
+      <div class="bar"><span>5 cameras</span><div><i style="width:0"></i><span>0 cases</span></div></div>
+      <p class="small mute">Simulation only. If the darts sit deeper in the board, the numbers rise to 5.8%, 0.5% and 0. A shorter run at 210 and 240 mm gave almost the same result: 2.8 to 2.9%, 0.12 to 0.13% and 0. This is not a scoring error rate: software can often still score a dart from one view.</p>
+    </div>
+    <div>
+      <ul>
+        <li><strong>Three</strong> is the proven, cheaper choice. Most home-built Autodarts setups use three.</li>
+        <li><strong>Four</strong> removes about 95% of the difficult cases and still works when one camera is blocked. The Winmau Autodarts X and Target Omni use four.</li>
+        <li><strong>Five</strong> gains very little more, but adds another arm, cable and video stream.</li>
+      </ul>
+      <p>We found no published test that compares accuracy by number of cameras, and no useful forum discussion of it. The case for four rests on this simulation and on what the makers chose.</p>
+      <p><strong>Autodarts:</strong> its guide for your own cameras has fields for three. We found no confirmation that a fourth one works. OpenDarts' own software is not written yet, so it can be built for four.</p>
+      <p><strong>Computer:</strong> four is also the most a Raspberry Pi 5 can take with one USB port per camera. See below.</p>
+    </div>
+  </div>
+</div></div>
+
+<div class="band soft"><div class="in">
+  <h2>Can a Raspberry Pi or a NUC run them?</h2>
+  <p>Yes for four cameras on both, on paper. For five, choose the NUC. We found no report of anyone running four or five of this exact camera on either.</p>
+  <div class="scroll"><table>
+    <tr><th></th><th class="pick">Raspberry Pi 5</th><th>ASUS NUC 14 Essential or Pro</th></tr>
+    <tr><th>4 cameras</th><td class="pick">Yes, one per USB port. 1080p at 10 to 15 frames per second should be realistic</td><td>Yes, with the most processing power to spare</td></tr>
+    <tr><th>5 cameras</th><td class="pick">Risky. The fifth needs a hub, so two cameras share one port</td><td>Likely. The Essential has five USB-A ports. The Pro has four, so the fifth needs a USB-C adapter</td></tr>
+    <tr><th>Power for the cameras</th><td class="pick">Up to 1 W each. Four can exceed the Pi's normal 600 mA USB limit, so it needs a 5 V, 5 A supply</td><td>Not checked in detail</td></tr>
+    <tr><th>Fits behind the board</th><td class="pick">Yes, the frame has a place for it</td><td>No. It is about 36 mm tall and there is room for 28 mm, so it goes outside the ring</td></tr>
+  </table></div>
+  <div class="two" style="margin-top:22px">
+    <div>
+      <h3>USB is the first limit</h3>
+      <p>A USB camera reserves a fixed share of its port, often far more than the video needs. Two cameras on one port can fail even when the numbers seem to fit. On the Pi 5, every port has its own full USB 2.0 bandwidth, so one camera per port avoids this. One user had four cameras on a single hub on a Pi 5, and the fourth would not start.</p>
+      <p>A Raspberry Pi 4 shares one USB 2.0 connection between all ports, so we don't recommend it for four.</p>
+    </div>
+    <div>
+      <h3>Processing is the second</h3>
+      <p>The Pi 5 has to unpack every picture on its processor. The amount of picture data in million pixels per second:</p>
+      <div class="scroll"><table>
+        <tr><th></th><th>10 fps</th><th>15 fps</th><th>30 fps</th></tr>
+        <tr><td>4 cameras, 1080p</td><td>83</td><td>124</td><td>249</td></tr>
+        <tr><td>5 cameras, 1080p</td><td>104</td><td>156</td><td>311</td></tr>
+        <tr><td>4 cameras, 720p</td><td>37</td><td>55</td><td>111</td></tr>
+      </table></div>
+      <p class="small mute" style="margin-top:12px">We found no measured speed for this on a Pi 5. A dart stands still after it lands, so the software doesn't need 30 pictures per second.</p>
+    </div>
+  </div>
+  <p><strong>Our choice:</strong> a Raspberry Pi 5 with four cameras. Before you buy all four, plug one in and run <code>lsusb -v</code> to see how much bandwidth it reserves.</p>
+</div></div>
+
+<div class="band"><div class="in">
+  <h2>What this does not prove</h2>
+  <ul>
+    <li>The field of view comes from one rough ruler test. If the true width is 450 mm, the board only just fits in 1080p, at 98 to 99%. 1600 × 1200 then gives more margin.</li>
+    <li>The lens is treated as free of distortion. The margin around the board is there to absorb some.</li>
+    <li>Motion blur, focus and glare are not included. The lit ring on the opposite side is visible in the picture, so use a fixed exposure.</li>
+    <li>The computer advice comes from data sheets and other people's reports. We have not run the cameras on a Pi or a NUC.</li>
+  </ul>
+  <h3 style="margin-top:22px">Sources</h3>
+  <ul class="small">
+    <li>Sensor: <a href="https://commonlands.com/pages/image-sensors/imx179">Commonlands, IMX179</a> and <a href="https://leopardimaging.com/wp-content/uploads/pdf/LI-IMX179-USB-130H-CONN_Datasheet.pdf">Leopard Imaging datasheet</a></li>
+    <li>Video modes and how the maker gives the angle: <a href="https://www.hbvcamera.com/8megapixel-usb-cameras/hbvcam-8mp-high-definition-usb-camera-module.html">HBVCAM 8M1822 V22</a>, the autofocus version of the same board</li>
+    <li>Board trimmed to 32 mm, 28 mm holes: <a href="https://softechsupply.com/shop/item/hbvcam-8m1822-8mp-usb-camera">Softech Supply</a> and <a href="https://robbel3d.com/blogs/informationen-blogs/welche-autodarts-kamera-ist-die-beste-ov9732-ov2710-imx179-im-vergleich">Robbel3D</a></li>
+    <li>Camera counts: <a href="https://autodarts.diy/FAQ/">Autodarts FAQ</a>, <a href="https://docs.autodarts.com/getting-started/detection/headless-installation/">Autodarts setup guide</a>, <a href="https://winmau.com/pages/winmau-autodarts-x-hardware">Winmau Autodarts X</a>, <a href="https://dartsplanet.tv/omni-or-scolia-which-should-you-buy/">Darts Planet on Target Omni</a></li>
+    <li>Camera height: <a href="https://github.com/axel-h/autodarts-docs">axel-h guide</a>, <a href="https://3d-druck-archiv.de/blog/dart-led-ring-kamerahalter-stl/">3D-Druck-Archiv</a>, <a href="https://autodarts.diy/camera-mount/images/camera_mount_side.png">Autodarts drawing</a>, <a href="https://autodarts.diy/getting-started/cameras/">Autodarts on cameras</a>, <a href="https://scoliadarts.com/compare/">Scolia</a>, <a href="https://winmau.com/products/winmau-autodarts-x-automatic-darts-scoring-system">Winmau</a>, <a href="https://premierdarts.co.uk/products/target-darts-omni-auto-scoring-system">Premier Darts on Target Omni</a></li>
+    <li>Raspberry Pi 5: <a href="https://pip-assets.raspberrypi.com/categories/892-raspberry-pi-5/documents/RP-008370-DS-1-rp1-peripherals.pdf">USB in the RP1 data sheet</a>, <a href="https://www.raspberrypi.com/documentation/computers/raspberry-pi.html">power limits</a>, <a href="https://forums.raspberrypi.com/viewtopic.php?p=2344609">four cameras on one hub</a>, <a href="https://forums.raspberrypi.com/viewtopic.php?p=2332703">no JPEG hardware</a></li>
+    <li>NUC ports: <a href="https://www.asus.com/sg/displays-desktops/nucs/nuc-mini-pcs/asus-nuc-14-essential/techspec/">NUC 14 Essential</a>, <a href="https://www.asus.com/displays-desktops/nucs/nuc-mini-pcs/asus-nuc-14-pro/techspec/">NUC 14 Pro</a></li>
+    <li>Bandwidth that cameras reserve: <a href="https://www.thegoodpenguin.co.uk/?p=251">The Good Penguin</a></li>
+    <li>USB ports: <a href="https://docs.autodarts.com/getting-started/system-requirements/">Autodarts system requirements</a></li>
+  </ul>
+</div></div>
+
+<script>
+{
+//MODEL
+const R0=350, RAD=Math.PI/180, SW=4.5696; // camera distance from centre (mm), sensor width used (mm)
+const MODES=[{n:'1920 × 1080, whole sensor width',W:1920,H:1080,c:1},{n:'1600 × 1200, whole sensor',W:1600,H:1200,c:1},{n:'1920 × 1080, centre crop',W:1920,H:1080,c:1920/3264},{n:'1280 × 720, whole sensor width',W:1280,H:720,c:1}];
+const ARMS=[{h:180,t:34,out:277,b:'5.7%',s:['0.2','0.5']},{h:210,t:37,out:307,b:'6.1%',s:['0.1','0.4']},{h:240,t:40,out:337,b:'6.5%',s:['0.1','0.4']}];
+let F=300*SW/500; // measured: 500 mm visible at 300 mm
+const kOf=m=>m.W/(SW*m.c/F);
+const proj=(m,h,t,x,y,z)=>{const c=Math.cos(t*RAD),s=Math.sin(t*RAD),d=c*(R0-x)+s*(h-z);return[y*kOf(m)/d,(s*(R0-x)-c*(h-z))*kOf(m)/d,d]};
+const circ=(r,z)=>Array.from({length:120},(_,i)=>[r*Math.cos(i*3*RAD),r*Math.sin(i*3*RAD),z]);
+const EDGE=circ(225.5,0),DARTS=[...circ(170,0),...circ(170,75)];
+const fill=(m,h,t,P)=>Math.max(...P.map(p=>{const q=proj(m,h,t,...p);return q[2]<=0?99:Math.max(Math.abs(q[0])/(m.W/2),Math.abs(q[1])/(m.H/2))}));
+const use=(m,h,t)=>Math.max(fill(m,h,t,EDGE),fill(m,h,t,DARTS));
+const best=(m,h)=>{let b=[9e9,0];for(let t=15;t<=55;t+=.5){const u=use(m,h,t);if(u<b[0]-1e-9)b=[u,t]}return b[1]};
+const jac=(m,h,t,x,y)=>{const e=.05,g=(a,b)=>proj(m,h,t,x+a,y+b,0),A=g(e,0),B=g(-e,0),C=g(0,e),D=g(0,-e);return[(A[0]-B[0])/(2*e),(C[0]-D[0])/(2*e),(A[1]-B[1])/(2*e),(C[1]-D[1])/(2*e)]};
+const eigMin=(a,b,d)=>(a+d)/2-Math.hypot((a-d)/2,b);
+const err=(m,h,t,N)=>{let w=0;for(const r of[8,103,166])for(let a=0;a<360;a+=15){let A=0,B=0,D=0;for(let i=0;i<N;i++){const z=360*i/N,[p,q,u,v]=jac(m,h,t,r*Math.cos((a-z)*RAD),r*Math.sin((a-z)*RAD)),c=Math.cos(z*RAD),s=Math.sin(z*RAD),e=p*c-q*s,f=p*s+q*c,g=u*c-v*s,l=u*s+v*c;A+=e*e+g*g;B+=e*f+g*l;D+=f*f+l*l}w=Math.max(w,1/Math.sqrt(eigMin(A,B,D)))}return w};
+//END
+const $=i=>document.getElementById(i),st={h:210,t:37,m:0},pc=x=>Math.round(x*100)+'%',f1=(x,n=1)=>x.toFixed(n);
+$('mode').innerHTML=MODES.map((m,i)=>`<option value="${i}">${m.n}</option>`).join('');
+$('arms').innerHTML=ARMS.map((a,i)=>`<button type="button" data-i="${i}">${a.h} mm</button>`).join('');
+const rot=(r,a)=>[r*Math.cos((a-45)*RAD),r*Math.sin((a-45)*RAD)]; // the camera is top right (45 deg)
+const drawView=()=>{
+  const m=MODES[st.m],W=m.W,H=m.H,g=[],P=p=>{const q=proj(m,st.h,st.t,...p);return q[2]<30?null:[f1(W/2+q[0]),f1(H/2-q[1])]};
+  const poly=(pts,c,x='')=>{const q=pts.map(P);if(q.every(Boolean))g.push(`<polygon points="${q.join(' ')}" fill="${c}" ${x}/>`)};
+  const arc=(r,a,b,z,n=6)=>Array.from({length:n+1},(_,i)=>[...rot(r,a+(b-a)*i/n),z]);
+  const disc=(r,z,c)=>poly(circ(r,z),c);
+  disc(340,-8,'#1d1f20');disc(225.5,-3,'#050505');disc(225.5,0,'#111212');
+  for(let i=0;i<20;i++){const a=81+18*i,b=a+18,k=i%2===0;for(const[r0,r1,c]of[[107,162,k?'#1b1b1b':'#e6d8ae'],[162,170,k?'#c4202b':'#0f7a3d'],[99,107,k?'#c4202b':'#0f7a3d'],[16,99,k?'#1b1b1b':'#e6d8ae']])poly([...arc(r0,a,b,0),...arc(r1,a,b,0).reverse()],c)}
+  disc(16,0,'#0f7a3d');disc(6.35,0,'#c4202b');
+  for(let a=0;a<360;a+=5)poly([...arc(346,a,a+5.3,73,2),...arc(344,a,a+5.3,89,2).reverse()],'#fff3d6');
+  for(let a=0;a<360;a+=5)poly([...arc(343,a,a+5.3,89,2),...arc(357,a,a+5.3,92,2).reverse()],'#3a3e42');
+  for(const[r,a,l]of[[103,91,6],[103,86,-3],[20,250,4]]){const b=rot(r,a),up=rot(1,90),sd=rot(1,0),at=z=>{const q=z*Math.tan(8*RAD),s=z*Math.tan(l*RAD);return[b[0]+up[0]*q+sd[0]*s,b[1]+up[1]*q+sd[1]*s,z]};
+    const seg=(z0,z1,mm,c)=>{const A=P(at(z0)),B=P(at(z1));if(A&&B){const d=proj(m,st.h,st.t,...at((z0+z1)/2))[2];g.push(`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${c}" stroke-width="${f1(mm*kOf(m)/d)}"/>`)}};
+    seg(0,26,2.3,'#d9dcde');seg(26,76,6.5,'#8f979d');seg(76,108,5,'#2f6fb5');seg(106,146,24,'#3f8fe0')}
+  $('view').setAttribute('viewBox',`0 0 ${W} ${H}`);
+  $('view').innerHTML=g.join('')+`<rect x="${W*.02}" y="${H*.02}" width="${W*.96}" height="${H*.96}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2" stroke-dasharray="14 12"/>`};
+const drawSide=()=>{
+  const m=MODES[st.m],h=st.h,t=st.t,v=Math.atan(SW*m.c*m.H/m.W/2/F)/RAD,X=x=>f1(x+365),Y=z=>f1(330-z),ln=(a,b,c,d,s,w,x='')=>`<line x1="${X(a)}" y1="${Y(b)}" x2="${X(c)}" y2="${Y(d)}" stroke="${s}" stroke-width="${w}" ${x}/>`;
+  const ray=a=>{const c=Math.cos(a*RAD),s=Math.sin(a*RAD),q=Math.min(s>0?h/s:9e9,c>0?710/c:9e9);return[R0-q*c,h-q*s]},A=ray(t-v),B=ray(t+v),n=[A];if(A[1]>1)n.push([R0-710,0]);n.push(B);
+  const body=[[-8,-19],[-8,19],[14,19],[14,-19]].map(([d,w])=>{const c=Math.cos(t*RAD),s=Math.sin(t*RAD);return[X(R0+d*c-w*s),Y(h+d*s+w*c)]}).join(' ');
+  $('side').setAttribute('viewBox',`0 ${275-Math.max(h,180)} 800 ${160+Math.max(h,180)}`);
+  $('side').innerHTML=`<polygon points="${[[R0,h],...n].map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="#5aa7f2" fill-opacity=".24"/>`+
+   ln(-365,-70,430,-70,'#8b8f90',3)+`<rect x="${X(-340)}" y="${Y(-5)}" width="680" height="33" fill="#34383a"/><rect x="${X(-225.5)}" y="${Y(0)}" width="451" height="38" fill="#0a0a0a" stroke="#777"/>`+ln(-170,1,170,1,'#e6d8ae',5)+
+   [-1,1].map(s=>`<rect x="${X(s*350-8)}" y="${Y(92)}" width="16" height="21" fill="#fff3d6"/>`).join('')+ln(364,-68,374,85,'#747b82',14)+ln(374,85,R0+22,h-14,'#747b82',14)+
+   `<polygon points="${body}" fill="#c4202b"/>`+ln(-170,1,-170,60,'#9aa1a6',5)+
+   `<g fill="#f1f0ea" font-size="19"><text x="${X(-225)}" y="${Y(-98)}" >Wall</text><text x="${X(-60)}" y="${Y(-24)}">Dartboard</text><text x="${X(-345)}" y="${Y(104)}">Light ring</text><text x="${X(200)}" y="${Y(h+34)}">Camera</text></g>`};
+const draw=()=>{
+  const m=MODES[st.m],e=fill(m,st.h,st.t,EDGE),d=fill(m,st.h,st.t,DARTS),u=Math.max(e,d);
+  $('h').value=st.h;$('t').value=st.t;$('mode').value=st.m;$('hv').textContent=st.h+' mm';$('tv').textContent=st.t+'°';
+  document.querySelectorAll('#arms button').forEach((b,i)=>b.setAttribute('aria-pressed',ARMS[i].h===st.h&&ARMS[i].t===st.t));
+  drawView();drawSide();
+  $('verdict').textContent=u>1?'✕ Something is cut off: '+(e>1?'the board does not fit in the picture.':'dart barrels near the edge do not fit in the picture.'):u>.9?'⚠ It only just fits. A small mounting error could cut off the edge.':'✓ The whole board and the dart barrels fit, with '+pc(1-u)+' margin.';
+  $('figs').innerHTML=[[pc(u),'of the way from the centre to the edge of the picture'],[f1(err(m,st.h,st.t,1),2)+' mm','per pixel at the worst spot, one camera'],[f1(err(m,st.h,st.t,4),2)+' mm','per pixel with four cameras together'],[f1(520/st.h)+' mm','shift at the far double if the surface is 1 mm off']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+  $('modename').textContent=m.n;
+  const rows=[['Picture used',a=>pc(use(m,a.h,a.t))],['Best tilt / built-in tilt',a=>f1(best(m,a.h),0)+'° / '+a.t+'°'],['Worst detail, one camera',a=>f1(err(m,a.h,a.t,1),2)+' mm per pixel'],['Worst detail, four cameras',a=>f1(err(m,a.h,a.t,4),2)+' mm per pixel'],['Shift if the board surface is 1 mm off, one camera',a=>f1(520/a.h)+' mm'],['Same, four cameras / one of them blocked',a=>a.s[0]+' / '+a.s[1]+' mm'],['View blocked by other darts',a=>a.b+' per camera'],['Sticks out from the wall',a=>a.out+' mm']];
+  $('cmp').innerHTML='<tr><th></th>'+ARMS.map((a,i)=>`<th class="${i===1?'pick':''}">${a.h} mm</th>`).join('')+'</tr>'+rows.map(([n,f])=>`<tr><th>${n}</th>${ARMS.map((a,i)=>`<td class="${i===1?'pick':''}">${f(a)}</td>`).join('')}</tr>`).join('');
+  chart('c1',h=>err(m,h,best(m,h),1),a=>err(m,a.h,a.t,1),' mm per pixel',2);chart('c2',h=>520/h,a=>520/a.h,' mm',1)};
+const chart=(id,fn,pt,unit,dg)=>{
+  const s=$(id),W=Math.max(280,s.clientWidth||520),H=250,L=44,B=34,T=14,xs=Array.from({length:21},(_,i)=>100+i*10),ys=xs.map(fn),mx=Math.ceil(Math.max(...ys)*1.05),X=h=>L+(h-100)/200*(W-L-16),Y=v=>T+(1-v/mx)*(H-B-T),st=mx>4?2:mx>2?1:.5;
+  let g='';for(let v=0;v<=mx+1e-9;v+=st)g+=`<line x1="${L}" x2="${W-16}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+5}" text-anchor="end">${v}</text>`;
+  for(const h of[100,150,200,250,300])g+=`<text x="${X(h)}" y="${H-10}" text-anchor="${h===300?'end':'middle'}">${h}${h===300?' mm':''}</text>`;
+  g+=`<polyline points="${xs.map((h,i)=>f1(X(h))+','+f1(Y(ys[i]))).join(' ')}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linejoin="round"/>`;
+  g+=ARMS.map(a=>`<circle cx="${X(a.h)}" cy="${Y(pt(a))}" r="5.5" fill="var(--blue)" stroke="var(--soft)" stroke-width="2"/>`).join('')+`<text x="${X(210)}" y="${Y(pt(ARMS[1]))-14}" text-anchor="start" style="fill:var(--ink);font-weight:600">210 mm: ${f1(pt(ARMS[1]),dg)}</text>`;
+  s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.style.height=H+'px';s.innerHTML=`<g font-size="14" fill="var(--mute)">${g}</g><line id="${id}x" y1="${T}" y2="${H-B}" stroke="var(--mute)" visibility="hidden"/>`;
+  const tip=s.nextElementSibling,x=$(id+'x');
+  s.onpointermove=e=>{const r=s.getBoundingClientRect(),h=Math.max(100,Math.min(300,Math.round((100+((e.clientX-r.left)-L)/(W-L-16)*200)/10)*10)),v=fn(h);x.setAttribute('x1',X(h));x.setAttribute('x2',X(h));x.setAttribute('visibility','visible');tip.style.display='block';tip.textContent=`${h} mm height: ${f1(v,dg)}${unit}`;tip.style.left=Math.max(0,Math.min(X(h)+10,W-tip.offsetWidth))+'px';tip.style.top=Math.max(0,Y(v)-44)+'px'};
+  s.onpointerleave=()=>{tip.style.display='none';x.setAttribute('visibility','hidden')}};
+const ruler=()=>{const w=+$('w').value;if(!(w>=80)){$('out').textContent='Enter the width in mm.';return null}
+  const hf=2*Math.atan(w/600)/RAD;let f=300*SW/w,c=1,s;if(w>440)s='This looks like the whole sensor width. The arms fit this camera.';else if(w>240){c=1920/3264;f*=c;s='This looks like a centre crop at 1080p. Use another mode, such as 1600 × 1200.'}else{s='This is too narrow for the board. Try another video mode.'}
+  $('out').textContent=`The camera sees ${f1(hf,0)}° from side to side. ${s}`;return{f,c}};
+$('arms').onclick=e=>{const a=ARMS[e.target.dataset.i];if(a){st.h=a.h;st.t=a.t;draw()}};
+$('mode').onchange=e=>{st.m=+e.target.value;draw()};
+$('h').oninput=e=>{st.h=+e.target.value;draw()};$('t').oninput=e=>{st.t=+e.target.value;draw()};
+$('best').onclick=()=>{st.t=Math.round(best(MODES[st.m],st.h));draw()};
+$('w').oninput=ruler;
+$('use').onclick=()=>{const r=ruler();if(!r)return;const w=+$('w').value;if(w>240){F=r.f;st.m=r.c<1?2:0}else{F=300*SW*MODES[2].c/w;st.m=2}draw();scrollTo({top:0})};
+draw();ruler();
+let last=innerWidth;addEventListener('resize',()=>{if(innerWidth!==last){last=innerWidth;draw()}});
+}
+</script>
+</body>
+</html>
